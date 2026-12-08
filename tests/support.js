@@ -17,16 +17,18 @@ export function makeDirectory() {
   const gamma = generatePair();
   const desk = generatePair();
   const other = generatePair();
+  const tour = generatePair();
   return {
-    keys: { alpha, beta, gamma, desk, other },
+    keys: { alpha, beta, gamma, desk, other, tour },
     directory: {
       segments: [
         { id: 'hill', stations: [{ id: 'alpha', publicKey: alpha.publicKey }, { id: 'beta', publicKey: beta.publicKey }] },
         { id: 'town', stations: [{ id: 'gamma', publicKey: gamma.publicKey }] }
       ],
       issuers: [
-        { id: 'desk', publicKey: desk.publicKey, segments: ['hill'] },
-        { id: 'other', publicKey: other.publicKey, segments: ['hill', 'town'] }
+        { id: 'desk', publicKey: desk.publicKey, segments: ['hill'], role: 'road' },
+        { id: 'other', publicKey: other.publicKey, segments: ['hill', 'town'] },
+        { id: 'tour-desk', publicKey: tour.publicKey, segments: ['hill'], role: 'tourism' }
       ]
     }
   };

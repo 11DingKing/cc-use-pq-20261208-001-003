@@ -1,6 +1,7 @@
 import { installedConfig } from '../storage.js';
 import { utc } from '../wire/values.js';
 import { findStation } from './directory.js';
+import { stationTraffic } from './traffic.js';
 
 function describeTopic(row, now) {
   const state = {
@@ -49,9 +50,27 @@ export function stationView(db, station, now) {
     LEFT JOIN confirmed c ON c.topic = d.topic AND c.rank = 1
     WHERE d.rank = 1 ORDER BY d.topic
   `).all(station, now, now);
+  const traffic = stationTraffic(db, station, now);
   return {
     station,
     segment: entry.segment,
-    topics: rows.map(row => describeTopic(row, now))
+    topics: rows.map(row => describeTopic(row, now)),
+    // 跨发布方通行联动的中心侧投影（按已归账的 applied 收据重建前沿）。
+    parties: traffic.parties,
+    traffic: {
+      activeClosures: traffic.projection.closures.map(item => ({
+        topic: item.topic, sequence: item.sequence, issuer: item.issuer,
+        digest: item.digest, expiresAt: item.expiresAt, closedRoutes: item.closedRoutes
+      })),
+      closedRoutes: traffic.projection.closedRoutes
+    },
+    withheld: traffic.projection.withheld,
+    blocked: traffic.projection.withheld,
+    hidden: traffic.projection.withheld,
+    screen: traffic.projection.screen,
+    shown: traffic.projection.screen,
+    display: traffic.projection.screen,
+    adoptedGuide: traffic.projection.adoptedGuide,
+    effectiveGuide: traffic.projection.effectiveGuide
   };
 }

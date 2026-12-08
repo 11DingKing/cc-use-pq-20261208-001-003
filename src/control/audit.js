@@ -1,8 +1,10 @@
 import { installedConfig } from '../storage.js';
 import { DispatchError, id } from '../wire/values.js';
-import { fingerprint } from '../wire/signing.js';
-import { verifyEvidence } from './evidence.js';
+import { fingerprint, verifySigned } from '../wire/signing.js';
 import { readReceipt } from '../wire/messages.js';
+import { readProjection } from '../wire/projection.js';
+import { verifyEvidence } from './evidence.js';
+import { findStation } from './directory.js';
 
 function auditTopicVersions(db, findings, topic) {
   const rows = db.prepare(`
@@ -127,6 +129,49 @@ function auditEvidence(db, directory, findings, topic) {
   return inspected;
 }
 
+function auditProjections(db, directory, findings) {
+  const rows = db.prepare('SELECT digest, station, document FROM projection_reports').all();
+  for (const row of rows) {
+    const context = { station: row.station, code: 'projection_evidence' };
+    try {
+      const report = readProjection(JSON.parse(row.document));
+      const station = findStation(directory, report.body.station);
+      verifySigned('projection', report, station.publicKey);
+      if (report.body.segment !== station.segment) {
+        findings.push({ ...context, code: 'projection_segment_mismatch' });
+      }
+      if (fingerprint(report) !== row.digest) {
+        findings.push({ ...context, code: 'projection_index_mismatch' });
+      }
+      const lists = [
+        report.body.projection.closures, report.body.projection.guides,
+        report.body.projection.withheld, report.body.projection.screen
+      ];
+      if (report.body.projection.adoptedGuide) {
+        lists.push([report.body.projection.adoptedGuide]);
+      }
+      for (const list of lists) {
+        for (const entry of list) {
+          const bound = db.prepare(`
+            SELECT 1 AS found FROM deliveries
+            WHERE station = ? AND topic = ? AND sequence = ? AND envelope_digest = ?
+          `).get(report.body.station, entry.topic, entry.sequence, entry.digest);
+          if (!bound) {
+            findings.push({ ...context, topic: entry.topic, sequence: entry.sequence,
+              code: 'projection_delivery_mismatch' });
+          }
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof DispatchError || error instanceof SyntaxError)) {
+        throw error;
+      }
+      findings.push({ ...context, code: error.code ?? 'malformed_projection' });
+    }
+  }
+  return rows.length;
+}
+
 export function auditControl(db, topic = null) {
   if (topic !== null) {
     id(topic, 'topic');
@@ -141,6 +186,7 @@ export function auditControl(db, topic = null) {
     const releases = auditTopicVersions(db, issues, topic);
     auditAudience(db, directory, issues, topic);
     const deliveries = auditEvidence(db, directory, issues, topic);
+    auditProjections(db, directory, issues);
     db.exec('COMMIT');
     return { ok: issues.length === 0, releases, deliveries, issues };
   } catch (error) {

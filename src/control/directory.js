@@ -1,5 +1,6 @@
 import { distinctList, id, record, requireThat } from '../wire/values.js';
 import { publicKey } from '../wire/signing.js';
+import { normalizeRole } from '../traffic.js';
 
 function segmentEntry(value) {
   record(value, ['id', 'stations'], 'segment');
@@ -16,10 +17,14 @@ function stationEntry(value) {
 }
 
 function issuerEntry(value) {
-  record(value, ['id', 'publicKey', 'segments'], 'issuer');
+  record(value, ['id', 'publicKey', 'segments'], 'issuer', ['role']);
   id(value.id, 'issuer.id');
   publicKey(value.publicKey);
   distinctList(value.segments, 'issuer.segments', 128, value => id(value, 'issuer.segment'));
+  if (value.role !== undefined && value.role !== null) {
+    requireThat(typeof value.role === 'string' && value.role.trim().length > 0 && value.role.length <= 24,
+      'invalid_input', 'issuer.role must be a short role identifier');
+  }
   return value.id;
 }
 
@@ -55,7 +60,8 @@ export function parseDirectory(value) {
     issuers: value.issuers.map(issuer => ({
       id: issuer.id,
       publicKey: issuer.publicKey,
-      segments: [...issuer.segments].sort()
+      segments: [...issuer.segments].sort(),
+      role: normalizeRole(issuer.role, issuer.id)
     })).sort(byId)
   };
 }
@@ -98,7 +104,7 @@ export function resolveAudience(directory, issuerId, audience) {
 export function panelProvisioning(directory, stationId) {
   const station = findStation(directory, stationId);
   const issuers = directory.issuers.filter(issuer => issuer.segments.includes(station.segment))
-    .map(({ id, publicKey }) => ({ id, publicKey }));
+    .map(({ id, publicKey, role }) => ({ id, publicKey, role }));
   requireThat(issuers.length > 0, 'no_trust', `No issuer is authorized for station ${stationId}`);
   return { station, issuers };
 }

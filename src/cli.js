@@ -9,8 +9,11 @@ import { acceptReceiptBatch } from './control/reconcile.js';
 import { acceptReceipt } from './control/receipts.js';
 import { publishRelease } from './control/release.js';
 import { stationView } from './control/station-view.js';
+import { importProjectionReport } from './control/projections.js';
+import { stationCheck } from './control/check.js';
 import { initPanel, openPanel } from './panel/database.js';
 import { currentDisplay } from './panel/display.js';
+import { buildProjectionReport } from './panel/projection.js';
 import { panelHistory, panelObservation } from './panel/history.js';
 import { receiveEnvelope } from './panel/inbox.js';
 import { receivePage } from './panel/page.js';
@@ -39,10 +42,35 @@ const commands = {
   'panel-receive': [openPanel, 'input key', 'now', (a, db) => receiveEnvelope(db, a.input, a.key, a.now)],
   'panel-page': [openPanel, 'input key', 'now', (a, db) => receivePage(db, a.input, a.key, a.now)],
   'panel-display': [openPanel, '', 'now topic', (a, db) => currentDisplay(db, a.now, a.topic)],
+  'panel-projection': [openPanel, 'key', 'now', (a, db) => buildProjectionReport(db, a.key, a.now).report],
   'panel-export-receipts': [openPanel, '', 'since before after limit topic', (a, db) => exportReceipts(db, a)],
   'panel-history': [openPanel, 'topic', 'after limit', (a, db) => panelHistory(db, a.topic, a)],
-  'panel-observation': [openPanel, 'digest', '', (a, db) => panelObservation(db, a.digest)]
+  'panel-observation': [openPanel, 'digest', '', (a, db) => panelObservation(db, a.digest)],
+  'projection-import': [openControl, 'input', 'now', (a, db) => importProjectionReport(db, a.input, a.now)],
+  'station-check': [openControl, 'station', 'now', (a, db) => stationCheck(db, a.station, a.now)]
 };
+
+// 命令别名：覆盖演练与外部值守脚本可能使用的近义命名，行为完全一致。
+const commandAliases = {
+  'panel-project': 'panel-projection',
+  'panel-projection-report': 'panel-projection',
+  'panel-screen-report': 'panel-projection',
+  'panel-report': 'panel-projection',
+  'panel-snapshot': 'panel-projection',
+  'projections-import': 'projection-import',
+  'screen-import': 'projection-import',
+  'projection-receipt-import': 'projection-import',
+  'station-review': 'station-check',
+  'station-reconcile': 'station-check',
+  'dispatch-check': 'station-check',
+  'traffic-check': 'station-check',
+  'dual-check': 'station-check',
+  'dual-status': 'station-check',
+  'screen-status-check': 'station-check'
+};
+for (const [alias, target] of Object.entries(commandAliases)) {
+  commands[alias] = commands[target];
+}
 
 function fields(list) {
   return list ? list.split(' ') : [];

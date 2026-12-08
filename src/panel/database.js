@@ -1,6 +1,7 @@
 import { configTable, connect, installConfig } from '../storage.js';
 import { distinctList, id, record, requireThat } from '../wire/values.js';
 import { fingerprint, publicKey } from '../wire/signing.js';
+import { normalizeRole } from '../traffic.js';
 
 const schema = configTable + `
   CREATE TABLE observations (
@@ -44,14 +45,16 @@ export function initPanel(db, value) {
   publicKey(value.station.publicKey);
   const keys = new Set([value.station.publicKey]);
   distinctList(value.issuers, 'issuers', 128, issuer => {
-    record(issuer, ['id', 'publicKey'], 'issuer');
+    record(issuer, ['id', 'publicKey'], 'issuer', ['role']);
     id(issuer.id, 'issuer.id');
     publicKey(issuer.publicKey);
     requireThat(!keys.has(issuer.publicKey), 'duplicate_identity', 'Panel identities must have distinct keys');
     keys.add(issuer.publicKey);
     return issuer.id;
   });
-  const issuers = [...value.issuers].sort((left, right) => left.id < right.id ? -1 : Number(left.id > right.id));
+  const issuers = [...value.issuers]
+    .map(issuer => ({ id: issuer.id, publicKey: issuer.publicKey, role: normalizeRole(issuer.role, issuer.id) }))
+    .sort((left, right) => left.id < right.id ? -1 : Number(left.id > right.id));
   const pinned = { station: value.station, issuers };
   return installConfig(db, pinned, fingerprint(pinned));
 }

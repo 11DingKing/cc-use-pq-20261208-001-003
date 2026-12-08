@@ -46,6 +46,16 @@ const schema = configTable + `
     received_at TEXT NOT NULL,
     document TEXT NOT NULL
   ) STRICT;
+
+  CREATE TABLE projection_reports (
+    digest TEXT PRIMARY KEY,
+    station TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    document TEXT NOT NULL
+  ) STRICT;
+
+  CREATE INDEX projection_reports_station ON projection_reports(station);
 `;
 
 export function openControl(path) {

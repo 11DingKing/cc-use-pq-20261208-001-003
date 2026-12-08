@@ -3,7 +3,8 @@
     {"id": "ridge", "stations": ["north-gate", "village-square"]},
     {"id": "valley", "stations": ["visitor-centre"]}
   ],
-  "issuer": {"id": "road-desk", "segments": ["ridge"]},
+  "issuer": {"id": "road-desk", "segments": ["ridge"], "role": "road"},
+  "tourismIssuer": {"id": "tourism-desk", "segments": ["ridge"], "role": "tourism"},
   "firstNotice": {
     "heading": "山脊廊道路况",
     "message": "北门施工，请经村口步道绕行。",
@@ -13,5 +14,81 @@
     "heading": "山脊廊道路况更新",
     "message": "北门临时关闭，请按村口指引绕行。",
     "severity": "closure"
+  },
+  "dual": {
+    "station": "north-gate",
+    "roadTopic": "ridge-road-status",
+    "guideTopic": "ridge-autumn-guide",
+    "closedRoute": {"id": "north-entrance", "label": "北门接驳入口"},
+    "openRoute": {"id": "village-entrance", "label": "村口入口"},
+    "closure": {
+      "requestId": "dual-ridge-north-closure",
+      "issuer": "road-desk",
+      "audience": {"kind": "segment", "id": "ridge"},
+      "topic": "ridge-road-status",
+      "issuedAt": "2026-12-08T10:00:00.000Z",
+      "expiresAt": "2026-12-08T11:00:00.000Z",
+      "action": "show",
+      "notice": {
+        "heading": "北门道路封闭",
+        "message": "北门接驳入口道路封闭，车辆与步行均请改走村口方向。",
+        "severity": "closure",
+        "routes": [{"id": "north-entrance", "segment": "ridge", "label": "北门接驳入口"}]
+      }
+    },
+    "reopen": {
+      "requestId": "dual-ridge-north-reopen",
+      "issuer": "road-desk",
+      "audience": {"kind": "segment", "id": "ridge"},
+      "topic": "ridge-road-status",
+      "issuedAt": "2026-12-08T10:30:00.000Z",
+      "expiresAt": "2026-12-08T12:00:00.000Z",
+      "action": "show",
+      "notice": {
+        "heading": "北门道路恢复通行",
+        "message": "北门接驳入口施工结束，道路恢复正常通行。",
+        "severity": "information"
+      }
+    },
+    "guideViaClosed": {
+      "requestId": "dual-autumn-guide-via-north",
+      "issuer": "tourism-desk",
+      "audience": {"kind": "segment", "id": "ridge"},
+      "topic": "ridge-autumn-guide",
+      "issuedAt": "2026-12-08T10:01:00.000Z",
+      "expiresAt": "2026-12-08T11:30:00.000Z",
+      "action": "show",
+      "notice": {
+        "heading": "山脊秋日活动导览",
+        "message": "秋日市集开放，游客可经北门接驳入口前往活动现场。",
+        "severity": "information",
+        "routes": [{"id": "north-entrance", "segment": "ridge", "label": "北门接驳入口"}]
+      }
+    },
+    "guideViaOpen": {
+      "requestId": "dual-autumn-guide-via-village",
+      "issuer": "tourism-desk",
+      "audience": {"kind": "segment", "id": "ridge"},
+      "topic": "ridge-autumn-guide",
+      "issuedAt": "2026-12-08T10:10:00.000Z",
+      "expiresAt": "2026-12-08T11:30:00.000Z",
+      "action": "show",
+      "notice": {
+        "heading": "山脊秋日活动导览（村口入口）",
+        "message": "秋日市集开放，请经村口入口步行前往活动现场。",
+        "severity": "information",
+        "routes": [{"id": "village-entrance", "segment": "ridge", "label": "村口入口"}]
+      }
+    },
+    "guideWithdraw": {
+      "requestId": "dual-autumn-guide-withdraw",
+      "issuer": "tourism-desk",
+      "audience": {"kind": "segment", "id": "ridge"},
+      "topic": "ridge-autumn-guide",
+      "issuedAt": "2026-12-08T10:20:00.000Z",
+      "expiresAt": "2026-12-08T11:30:00.000Z",
+      "action": "clear",
+      "notice": null
+    }
   }
 }
